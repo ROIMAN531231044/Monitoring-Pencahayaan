@@ -104,14 +104,18 @@ export function transformFirebaseData(rawObj: Record<string, any>): TelemetryRec
 
     const rawTs = val.timestamp || Date.now();
     const timestamp = normalizeTimestamp(rawTs);
-    const value = typeof val.value === "number" ? val.value : parseFloat(val.value) || 0;
+    const parsedVal = typeof val.value === "number" ? val.value : parseFloat(val.value);
+    const value = Number.isFinite(parsedVal) ? parsedVal : 0;
     const condition =
-      val.condition ||
-      (value > 750
+      typeof val.condition === "string" && val.condition.trim()
+        ? val.condition
+        : val.condition != null && typeof val.condition !== "object"
+        ? String(val.condition)
+        : value > 750
         ? "Terang (Terlalu Terang)"
         : value >= 150
         ? "IDEAL (Cahaya Sesuai Standar SNI)"
-        : "REDUP (Kurang Terang)");
+        : "REDUP (Kurang Terang)";
 
     records.push({
       id: key,

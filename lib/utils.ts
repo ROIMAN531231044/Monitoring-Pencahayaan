@@ -46,7 +46,8 @@ export function formatWibDate(timestamp: number): string {
  * Evaluates ambient lighting condition based on SNI 03-6197 guidelines
  */
 export function getConditionInfo(conditionStr: string | undefined, lux: number): ConditionInfo {
-  const cleanCond = (conditionStr || "").toUpperCase();
+  const safeCond = typeof conditionStr === "string" ? conditionStr : conditionStr != null ? String(conditionStr) : "";
+  const cleanCond = safeCond.toUpperCase();
 
   // Glare / Over threshold (e.g. "Terang (Terlalu Terang)" or "BERLEBIHAN")
   if (
@@ -56,7 +57,7 @@ export function getConditionInfo(conditionStr: string | undefined, lux: number):
   ) {
     return {
       category: "glare",
-      label: conditionStr || "BERLEBIHAN (Terlalu Terang)",
+      label: safeCond || "BERLEBIHAN (Terlalu Terang)",
       badgeClass: "bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.2)]",
       textClass: "text-amber-400",
       description: "Tingkat penerangan melebihi standar kenyamanan visual ruang tamu (SNI 03-6197: 150-300 Lux). Disarankan meredupkan lampu atau tirai untuk menghindari silau.",
@@ -73,7 +74,7 @@ export function getConditionInfo(conditionStr: string | undefined, lux: number):
   ) {
     return {
       category: "ideal",
-      label: conditionStr || "IDEAL (Cahaya Sesuai Standar SNI)",
+      label: safeCond || "IDEAL (Cahaya Sesuai Standar SNI)",
       badgeClass: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.2)]",
       textClass: "text-emerald-400",
       description: "Tingkat penerangan optimal sesuai standar kenyamanan SNI 03-6197 (150 - 300 Lux). Kondisi sangat ideal untuk aktivitas visual dan relaksasi.",
@@ -85,7 +86,7 @@ export function getConditionInfo(conditionStr: string | undefined, lux: number):
   if (cleanCond.includes("CUKUP") || (lux > 500 && lux <= 750)) {
     return {
       category: "bright",
-      label: conditionStr || "CUKUP TERANG",
+      label: safeCond || "CUKUP TERANG",
       badgeClass: "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-[0_0_12px_rgba(6,182,212,0.2)]",
       textClass: "text-cyan-400",
       description: "Penerangan berada pada batas atas kenyamanan. Cocok untuk pekerjaan presisi/membaca, namun mendekati batas silau.",
@@ -96,7 +97,7 @@ export function getConditionInfo(conditionStr: string | undefined, lux: number):
   // Low / Redup (< 150 Lux)
   return {
     category: "dim",
-    label: conditionStr || "REDUP (Kurang Terang)",
+    label: safeCond || "REDUP (Kurang Terang)",
     badgeClass: "bg-blue-500/20 text-blue-400 border border-blue-500/40 shadow-[0_0_12px_rgba(59,130,246,0.2)]",
     textClass: "text-blue-400",
     description: "Tingkat penerangan berada di bawah standar rekomendasi ruang tamu (< 150 Lux). Disarankan menyalakan lampu tambahan untuk menjaga kesehatan mata.",
@@ -128,8 +129,8 @@ export function calculateTelemetryStats(records: TelemetryRecord[]): TelemetrySt
   const latest = records[0];
   const luxValues = records.map((r) => r.value).filter((v) => typeof v === "number" && !isNaN(v));
 
-  const minLux = luxValues.length > 0 ? Math.min(...luxValues) : 0;
-  const maxLux = luxValues.length > 0 ? Math.max(...luxValues) : 0;
+  const minLux = luxValues.length > 0 ? luxValues.reduce((min, v) => (v < min ? v : min), luxValues[0]) : 0;
+  const maxLux = luxValues.length > 0 ? luxValues.reduce((max, v) => (v > max ? v : max), luxValues[0]) : 0;
   const sumLux = luxValues.reduce((acc, val) => acc + val, 0);
   const avgLux = luxValues.length > 0 ? Math.round(sumLux / luxValues.length) : 0;
 
