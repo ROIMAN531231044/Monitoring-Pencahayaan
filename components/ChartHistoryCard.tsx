@@ -9,6 +9,7 @@ import {
   LinearScale,
   PointElement,
   LineElement,
+  LineController,
   Title,
   Tooltip,
   Legend,
@@ -22,6 +23,7 @@ ChartJS.register(
   LinearScale,
   PointElement,
   LineElement,
+  LineController,
   Title,
   Tooltip,
   Legend,
@@ -94,7 +96,7 @@ export const ChartHistoryCard: React.FC<ChartHistoryCardProps> = ({
     const glareThreshold = new Array(count).fill(750);
     const comfortThreshold = new Array(count).fill(500);
 
-    const maxDataVal = Math.max(...dataPoints, 800);
+    const maxDataVal = dataPoints.reduce((max, val) => (val > max ? val : max), 800);
     const yAxisMax = Math.ceil((maxDataVal * 1.2) / 100) * 100;
 
     const options: ChartOptions<"line"> = {
